@@ -1,0 +1,32 @@
+services:
+  portal:
+    build: .
+    # For a pre-built image, swap the line above for e.g.:
+    # image: ghcr.io/<you>/hendonet-portal:v1
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - .env
+    environment:
+      # Fixed to the mounted volume; not meant to be overridden via .env.
+      DATABASE_URL: file:/app/data/db.sqlite
+      DATA_DIR: /app/data
+      TZ: Europe/London
+    volumes:
+      - portal-data:/app/data
+    restart: unless-stopped
+
+  # Optional: publish the portal through a Cloudflare Tunnel, the same way
+  # myHearth is published. Create a tunnel, put its token in .env as
+  # CLOUDFLARE_TUNNEL_TOKEN, and route myhearth.uk to http://portal:3000.
+  # cloudflared:
+  #   image: cloudflare/cloudflared:latest
+  #   restart: unless-stopped
+  #   command: tunnel --no-autoupdate run
+  #   environment:
+  #     TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+  #   depends_on:
+  #     - portal
+
+volumes:
+  portal-data:

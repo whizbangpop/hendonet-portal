@@ -1,0 +1,348 @@
+@import "tailwindcss";
+
+/* HendoNET portal: plain enterprise styling, matching the label printing
+   system. Solid colours, square boxes, navy title bars, small system fonts.
+   No gradients beyond button bevels, no rounded corners, no dark mode.
+
+   The token names are kept from the Hearth version so every component
+   picks up the new look; the values are what changed:
+     --ember*   → the blue used for primary actions, links and selection
+     --flame*   → yellow/amber, for "needs attention"
+     --danger*  → red, for errors only
+     --ok*      → green, for success / done                                */
+:root {
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-alt: #f5f5f5;
+  --ink: #000000;
+  --ink-muted: #555555;
+
+  --ember: #336699;
+  --ember-strong: #003366;
+  --on-ember: #ffffff;
+  --ember-soft: #dde4ee;
+
+  --flame: #ffcc00;
+  --ink-on-flame: #000000;
+  --flame-soft: #fff8d6;
+  --flame-text: #885500;
+
+  --danger: #cc0000;
+  --danger-text: #990000;
+  --danger-soft: #ffe6e6;
+
+  --ok: #006600;
+  --ok-soft: #e6ffe6;
+
+  --line: #cccccc;
+  --line-strong: #999999;
+  --control: #7f9db9;
+  --header-bg: #e6e6e6;
+
+  --navy: #003366;
+  --box-title: #336699;
+
+  --overlay: rgba(0, 0, 0, 0.4);
+  --shadow-sm: none;
+  --shadow-lg: 2px 2px 0 #666666;
+
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-pill: 0px;
+  --duration-fast: 0ms;
+
+  color-scheme: light;
+}
+
+/* Small, dense type and spacing across every Tailwind utility. */
+@theme {
+  --spacing: 3px;
+  --text-xs: 10px;
+  --text-xs--line-height: 13px;
+  --text-sm: 11px;
+  --text-sm--line-height: 15px;
+  --text-base: 12px;
+  --text-base--line-height: 17px;
+  --text-lg: 13px;
+  --text-lg--line-height: 18px;
+  --text-xl: 14px;
+  --text-xl--line-height: 19px;
+  --text-2xl: 16px;
+  --text-2xl--line-height: 21px;
+}
+
+@theme inline {
+  --font-display: Tahoma, Verdana, Arial, sans-serif;
+  --font-sans: Tahoma, Verdana, Arial, sans-serif;
+  --font-mono: "Courier New", Courier, monospace;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+@layer base {
+  a {
+    color: #0033cc;
+    text-decoration: underline;
+  }
+  a:visited {
+    color: #0033cc;
+  }
+  a:hover {
+    color: #cc3300;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-sans);
+  }
+  :focus-visible {
+    outline: 1px dotted #000000;
+    outline-offset: 1px;
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font-family: var(--font-sans);
+    font-size: 12px;
+  }
+}
+
+/* ---- Type scale (kept names, enterprise sizes) ---- */
+@utility text-display {
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--navy);
+}
+@utility text-heading {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--navy);
+}
+@utility text-subheading {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+@utility text-label {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+}
+
+/* Ticket and email text keeps the writer's line breaks. */
+.prose-plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Boxes: border + solid title bar ---- */
+.box {
+  border: 1px solid var(--box-title);
+  background: #ffffff;
+  min-width: 0;
+}
+.box-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--box-title);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.box-title a,
+.box-title a:visited {
+  color: #ffffff;
+}
+.box-body {
+  padding: 8px;
+}
+.section-bar {
+  background: var(--ember-soft);
+  border-top: 1px solid #99aacc;
+  border-bottom: 1px solid #99aacc;
+  font-weight: 700;
+  color: var(--navy);
+  padding: 3px 8px;
+}
+
+/* ---- Messages ---- */
+.msg-err,
+.msg-ok,
+.msg-info,
+.msg-warn {
+  padding: 4px 8px;
+  border: 1px solid;
+}
+.msg-err {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+.msg-ok {
+  border-color: #009900;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.msg-info {
+  border-color: var(--line-strong);
+  background: #f2f2f2;
+  color: var(--ink);
+}
+.msg-warn {
+  border-color: #cc9900;
+  background: var(--flame-soft);
+  color: var(--ink);
+}
+
+/* ---- Data grids ---- */
+table.data-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+table.data-grid th {
+  background: var(--header-bg);
+  text-align: left;
+  font-weight: 700;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--line-strong);
+  border-right: 1px solid var(--line);
+  white-space: nowrap;
+}
+table.data-grid td {
+  padding: 3px 6px;
+  border-bottom: 1px solid #dddddd;
+  border-right: 1px solid #eeeeee;
+  vertical-align: top;
+}
+table.data-grid tbody tr:nth-child(even) td {
+  background: var(--surface-alt);
+}
+table.data-grid tbody tr:hover td {
+  background: #eef2f7;
+}
+
+/* ---- Label / value tables ---- */
+table.info {
+  border-collapse: collapse;
+}
+table.info th {
+  text-align: right;
+  font-weight: 700;
+  color: #333333;
+  padding: 2px 8px 2px 0;
+  vertical-align: top;
+  white-space: nowrap;
+}
+table.info td {
+  padding: 2px 0;
+  vertical-align: top;
+}
+
+/* ---- Bevelled buttons ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: #e6e6e6;
+  color: #000000;
+  border: 1px solid #666666;
+  border-top-color: #ffffff;
+  border-left-color: #ffffff;
+  box-shadow: 1px 1px 0 #333333;
+  padding: 3px 12px;
+  min-height: 22px;
+  font-size: 12px;
+  font-weight: 400;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btn:visited,
+.btn:hover {
+  color: #000000;
+}
+.btn:active {
+  border: 1px solid #666666;
+  box-shadow: none;
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  color: #999999;
+  background: #eeeeee;
+  cursor: default;
+}
+.btn-primary,
+.btn-primary:visited,
+.btn-primary:hover {
+  background: var(--box-title);
+  color: #ffffff;
+  font-weight: 700;
+  border-top-color: #6699cc;
+  border-left-color: #6699cc;
+}
+.btn-primary:disabled {
+  background: #8fa8c4;
+  color: #e6e6e6;
+}
+.btn-danger,
+.btn-danger:visited,
+.btn-danger:hover {
+  color: var(--danger-text);
+}
+.btn-success,
+.btn-success:visited,
+.btn-success:hover {
+  background: var(--ok);
+  color: #ffffff;
+  font-weight: 700;
+  border-top-color: #339933;
+  border-left-color: #339933;
+}
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: #0033cc;
+  text-decoration: underline;
+  padding: 3px 4px;
+}
+.btn-ghost:visited,
+.btn-ghost:hover {
+  color: #0033cc;
+}
+.btn-sm {
+  padding: 1px 8px;
+  min-height: 20px;
+  font-size: 11px;
+}
+.btn-lg {
+  padding: 5px 16px;
+  min-height: 26px;
+}
+
+/* Label/value tables nested inside a grid cell stay plain. */
+table.data-grid table.info th,
+table.data-grid table.info td {
+  background: transparent !important;
+  border: none;
+  padding: 0 6px 1px 0;
+  font-size: 11px;
+}

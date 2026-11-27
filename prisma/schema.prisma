@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ---- Sign-in -------------------------------------------------------------
+
+// One row per signed-in browser. The cookie holds a random token; only its
+// SHA-256 hash is stored here, so a copy of the database can't be used to
+// sign in. nameId/sessionIndex come from the SAML assertion and let a
+// logout request from authentik end the matching session server-side.
+model Session {
+  id           String    @id // sha256(token), hex
+  userId       String // authentik username
+  nameId       String
+  nameIdFormat String?
+  sessionIndex String?
+  name         String?
+  email        String?
+  image        String?
+  groups       String    @default("[]")
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+
+  @@index([nameId])
+  @@index([userId])
+}
+
+// ---- Forms ---------------------------------------------------------------
+
+model Form {
+  id          String       @id @default(cuid())
+  title       String
+  description String?
+  fields      String
+  published   Boolean      @default(false)
+  createdBy   String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  submissions Submission[]
+
+  notifyEmail        String?
+  notifyWebhookUrl   String?
+  notifyOnSubmission Boolean @default(false)
+  notifyOnApproval   Boolean @default(false)
+  notifyOnRejection  Boolean @default(false)
+
+  // Replaces the old HESK integration: open a ticket in the built-in
+  // help desk for every submission, and post the review outcome to it.
+  ticketEnabled  Boolean @default(false)
+  ticketPriority String  @default("normal")
+  ticketCategory String?
+
+  assignments FormAssignment[]
+}
+
+model Submission {
+  id             String    @id @default(cuid())
+  formId         String
+  form           Form      @relation(fields: [formId], references: [id], onDelete: Cascade)
+  submittedBy    String
+  submitterName  String?
+  submitterEmail String?
+  data           String
+  status         String    @default("pending")
+  reviewedBy     String?
+  reviewNotes    String?
+  submittedAt    DateTime  @default(now())
+  reviewedAt     DateTime?
+
+  ticket Ticket?
+}
+
+model FormAssignment {
+  id           String    @id @default(cuid())
+  formId       String
+  form         Form      @relation(fields: [formId], references: [id], onDelete: Cascade)
+  userId       String // authentik username
+  userEmail    String
+  userName     String?
+  assignedBy   String
+  assignedAt   DateTime  @default(now())
+  completedAt  DateTime?
+  submissionId String?   @unique
+}
+
+// ---- Links ---------------------------------------------------------------
+
+model ShortLink {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  targetUrl String
+  clicks    Int      @default(0)
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model HomeLink {
+  id           String   @id @default(cuid())
+  name         String
+  description  String?
+  href         String
+  icon         String?
+  groups       String   @default("[]")
+  order        Int      @default(0)
+  openInNewTab Boolean  @default(true)
+  createdBy    String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// ---- Help desk -----------------------------------------------------------
+
+model Ticket {
+  id      String @id @default(cuid())
+  number  Int    @unique // shown to people as #1001, and used in email subjects
+  subject String
+
+  status   String  @default("open") // open | waiting | resolved
+  priority String  @default("normal") // low | normal | high | urgent
+  category String?
+  source   String // web | email | form
+
+  // The person who needs help. requesterId is their authentik username when
+  // they raised it signed in; email-only requesters match by address.
+  requesterId    String?
+  requesterName  String?
+  requesterEmail String
+
+  assigneeId    String?
+  assigneeName  String?
+  assigneeEmail String?
+
+  submissionId String?     @unique
+  submission   Submission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  lastActivityAt DateTime  @default(now())
+  resolvedAt     DateTime?
+
+  messages TicketMessage[]
+
+  @@index([status])
+  @@index([requesterEmail])
+  @@index([requesterId])
+  @@index([assigneeId])
+}
+
+model TicketMessage {
+  id       String @id @default(cuid())
+  ticketId String
+  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  authorType  String // requester | agent | system
+  authorId    String?
+  authorName  String?
+  authorEmail String?
+
+  body     String
+  internal Boolean @default(false) // internal notes are never shown to the requester or emailed
+  via      String // web | email | system
+
+  // Message-ID of the inbound email, or of the email we sent for this
+  // message. Used to thread replies and to never import the same mail twice.
+  emailMessageId String? @unique
+
+  createdAt   DateTime           @default(now())
+  attachments TicketAttachment[]
+
+  @@index([ticketId, createdAt])
+}
+
+model TicketAttachment {
+  id          String        @id @default(cuid())
+  messageId   String
+  message     TicketMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  filename    String
+  contentType String
+  size        Int
+  storagePath String // relative to DATA_DIR/attachments
+  createdAt   DateTime      @default(now())
+}
+
+// Small key/value store for runtime state, such as when the mailbox was
+// last checked and whether it worked.
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
