@@ -1,0 +1,2 @@
+# Next.js serves static files placed here at the site root.
+# Kept in git so the directory exists for the Docker build (COPY public).
