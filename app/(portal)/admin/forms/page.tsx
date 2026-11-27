@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/format";
 import { DeleteFormButton } from "@/app/components/DeleteFormButton";
 import { Badge } from "@/app/components/ui/Badge";
 import { parseFields, formatFieldAnswer } from "@/lib/form-fields";
+import { describeChanges, parseValues } from "@/lib/profile";
 
 export const metadata = { title: "Form Admin" };
 
@@ -16,11 +17,26 @@ export default async function AdminFormsPage() {
     prisma.submission.findMany({
       where: { status: "pending" },
       orderBy: { submittedAt: "asc" },
-      include: { form: { select: { title: true, fields: true } } },
+      include: { form: { select: { title: true, fields: true, kind: true } } },
     }),
   ]);
 
   const queueItems: QueueSubmission[] = pendingSubmissions.map((s) => {
+    if (s.form.kind === "profile") {
+      return {
+        id: s.id,
+        formTitle: s.form.title,
+        answers: describeChanges(parseValues(s.previousData), parseValues(s.data)).map((c) => ({
+          label: c.label,
+          value: `${c.from || "(blank)"}  ->  ${c.to || "(blank)"}`,
+        })),
+        submitterName: s.submitterName,
+        submitterEmail: s.submitterEmail,
+        submittedAtLabel: formatDateTime(s.submittedAt),
+        isProfile: true,
+        syncError: s.syncError,
+      };
+    }
     const fieldsById = Object.fromEntries(parseFields(s.form.fields).map((f) => [f.id, f]));
     const values = JSON.parse(s.data || "{}");
     const answers = Object.entries(values).map(([fieldId, value]) => ({
@@ -70,6 +86,7 @@ export default async function AdminFormsPage() {
                 <th>Description</th>
                 <th>Visibility</th>
                 <th>Help Desk</th>
+                <th>Type</th>
                 <th>Created</th>
                 <th className="w-px">Actions</th>
               </tr>
@@ -85,13 +102,14 @@ export default async function AdminFormsPage() {
                     <Badge tone={form.published ? "success" : "neutral"}>{form.published ? "Public" : "Assigned only"}</Badge>
                   </td>
                   <td>{form.ticketEnabled ? "Creates ticket" : "-"}</td>
+                  <td>{form.kind === "profile" ? <b>Update details (built-in)</b> : "Custom"}</td>
                   <td className="whitespace-nowrap">{formatDateTime(form.createdAt)}</td>
                   <td className="whitespace-nowrap">
                     <span className="flex items-center gap-2 text-[11px]">
                       <Link href={`/admin/forms/${form.id}/submissions`}>Submissions</Link>
                       <Link href={`/admin/forms/${form.id}/assignments`}>Assign</Link>
                       <Link href={`/admin/forms/${form.id}/edit`}>Edit</Link>
-                      <DeleteFormButton formId={form.id} formTitle={form.title} />
+                      {form.kind !== "profile" && <DeleteFormButton formId={form.id} formTitle={form.title} />}
                     </span>
                   </td>
                 </tr>

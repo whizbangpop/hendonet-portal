@@ -5,6 +5,7 @@ import { ticketCategories } from "@/lib/tickets";
 import { isPriority } from "@/lib/ticket-meta";
 import { PageHeader } from "@/app/components/PageHeader";
 import { FormBuilder } from "@/app/components/FormBuilder";
+import { profileFields } from "@/lib/profile";
 
 export const metadata = { title: "Edit Form" };
 
@@ -23,6 +24,11 @@ export default async function EditFormPage({ params }: { params: Promise<{ id: s
         mode="edit"
         formId={id}
         categories={ticketCategories()}
+        fixedFields={
+          form.kind === "profile"
+            ? profileFields().map((f) => ({ label: f.label, source: f.target.startsWith("attr:") ? `attributes.${f.target.slice(5)}` : f.target }))
+            : undefined
+        }
         initialValues={{
           title: form.title,
           description: form.description ?? "",

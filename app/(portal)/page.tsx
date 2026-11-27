@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { attachmentLimits } from "@/lib/attachments";
 import { myTicketsWhere, ticketCategories } from "@/lib/tickets";
 import { SSO_NAME } from "@/lib/brand";
+import { PROFILE_FORM_ID, profileUpdatesAvailable } from "@/lib/profile";
 import { GetHelpButton } from "@/app/components/GetHelpButton";
 import { LinkIcon } from "@/app/components/LinkIcon";
 import { TicketStatusPill, PriorityTag } from "@/app/components/StatusPill";
@@ -230,9 +231,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                   </tr>
                 </tbody>
               </table>
-              <p className="mt-2 border-t border-(--line) pt-1.5 text-[10px] text-(--ink-muted)">
-                Account details are managed in {SSO_NAME}.
-              </p>
+              <div className="mt-2 space-y-1 border-t border-(--line) pt-1.5">
+                {profileUpdatesAvailable() && (
+                  <Link href={`/forms/${PROFILE_FORM_ID}`} className="block">
+                    Request a change to my details
+                  </Link>
+                )}
+                <p className="text-[10px] text-(--ink-muted)">Account details are held in {SSO_NAME}. Changes are applied after approval.</p>
+              </div>
             </div>
           </section>
         </aside>

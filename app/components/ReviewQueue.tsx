@@ -14,22 +14,35 @@ export type QueueSubmission = {
   // Pre-formatted on the server so the client never redoes locale-dependent
   // formatting (which would mismatch the SSR output and fail hydration).
   submittedAtLabel: string;
+  // Update My Details requests: approving writes the changes to authentik.
+  isProfile?: boolean;
+  syncError?: string | null;
 };
 
 export function ReviewQueue({ initialSubmissions }: { initialSubmissions: QueueSubmission[] }) {
   const [submissions, setSubmissions] = useState(initialSubmissions);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  async function review(id: string, status: "approved" | "rejected") {
-    setPendingId(id);
-    const res = await fetch(`/api/submissions/${id}`, {
+  async function review(s: QueueSubmission, status: "approved" | "rejected") {
+    if (s.isProfile && status === "approved" && !window.confirm(`Approve and apply these changes to ${s.submitterName ?? "this user"}'s account now?`)) return;
+    setPendingId(s.id);
+    setErrors((e) => {
+      const next = { ...e };
+      delete next[s.id];
+      return next;
+    });
+    const res = await fetch(`/api/submissions/${s.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
-    });
+    }).catch(() => null);
     setPendingId(null);
-    if (res.ok) {
-      setSubmissions((subs) => subs.filter((s) => s.id !== id));
+    if (res?.ok) {
+      setSubmissions((subs) => subs.filter((x) => x.id !== s.id));
+    } else {
+      const json = await res?.json().catch(() => ({}));
+      setErrors((e) => ({ ...e, [s.id]: json?.error ?? "The decision could not be saved. Try again." }));
     }
   }
 
@@ -51,7 +64,10 @@ export function ReviewQueue({ initialSubmissions }: { initialSubmissions: QueueS
       <tbody>
         {submissions.map((s) => (
           <tr key={s.id}>
-            <td className="font-bold">{s.formTitle}</td>
+            <td>
+              <b>{s.formTitle}</b>
+              {s.isProfile && <div className="text-[10px] text-(--ink-muted)">Approving updates the account automatically.</div>}
+            </td>
             <td>
               {s.submitterName ?? "-"}
               {s.submitterEmail && <div className="text-(--ink-muted)">{s.submitterEmail}</div>}
@@ -68,13 +84,14 @@ export function ReviewQueue({ initialSubmissions }: { initialSubmissions: QueueS
                   ))}
                 </tbody>
               </table>
+              {(errors[s.id] || s.syncError) && <p className="msg-err mt-1">Error: {errors[s.id] ?? `Last attempt to update the account failed: ${s.syncError}`}</p>}
             </td>
             <td className="whitespace-nowrap">
               <span className="flex gap-1">
-                <Button variant="success" size="sm" onClick={() => review(s.id, "approved")} disabled={pendingId === s.id}>
-                  Approve
+                <Button variant="success" size="sm" onClick={() => review(s, "approved")} disabled={pendingId === s.id}>
+                  {s.isProfile ? "Approve & Apply" : "Approve"}
                 </Button>
-                <Button variant="danger" size="sm" onClick={() => review(s.id, "rejected")} disabled={pendingId === s.id}>
+                <Button variant="danger" size="sm" onClick={() => review(s, "rejected")} disabled={pendingId === s.id}>
                   Reject
                 </Button>
               </span>

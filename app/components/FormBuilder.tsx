@@ -47,11 +47,15 @@ export function FormBuilder({
   formId,
   initialValues,
   categories = [],
+  fixedFields,
 }: {
   mode: "create" | "edit";
   formId?: string;
   initialValues?: FormBuilderInitialValues;
   categories?: string[];
+  // Set for the built-in Update My Details form, whose fields come from
+  // configuration and can't be edited here.
+  fixedFields?: { label: string; source: string }[];
 }) {
   const router = useRouter();
   const values = initialValues ?? EMPTY_VALUES;
@@ -134,70 +138,98 @@ export function FormBuilder({
         </Select>
       </div>
 
-      <div className="section-bar flex items-center justify-between">
-        <span>Fields ({fields.length})</span>
-        <Button type="button" variant="secondary" size="sm" onClick={addField}>
-          Add Field
-        </Button>
-      </div>
-      {fields.length === 0 ? (
-        <p className="p-2 text-(--ink-muted)">No fields defined. Use Add Field to create one.</p>
-      ) : (
-        <table className="data-grid">
-          <thead>
-            <tr>
-              <th className="w-px">#</th>
-              <th>Label</th>
-              <th className="w-[130px]">Type</th>
-              <th className="w-px">Required</th>
-              <th>Options (select only, comma-separated)</th>
-              <th className="w-px">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {fields.map((field, i) => (
-              <tr key={field.id}>
-                <td className="text-right">{i + 1}</td>
-                <td>
-                  <input aria-label="Field label" className={cell} value={field.label} onChange={(e) => updateField(field.id, { label: e.target.value })} />
-                </td>
-                <td>
-                  <select aria-label="Field type" className={cell} value={field.type} onChange={(e) => updateField(field.id, { type: e.target.value as FieldType })}>
-                    {FIELD_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td className="text-center">
-                  <input type="checkbox" aria-label="Required" checked={field.required} onChange={(e) => updateField(field.id, { required: e.target.checked })} />
-                </td>
-                <td>
-                  {field.type === "select" ? (
-                    <input
-                      aria-label="Options"
-                      className={cell}
-                      value={optionsDraft[field.id] ?? field.options?.join(", ") ?? ""}
-                      onChange={(e) => {
-                        const text = e.target.value;
-                        setOptionsDraft((d) => ({ ...d, [field.id]: text }));
-                        updateField(field.id, { options: text.split(",").map((o) => o.trim()).filter(Boolean) });
-                      }}
-                    />
-                  ) : (
-                    <span className="text-(--ink-muted)">-</span>
-                  )}
-                </td>
-                <td>
-                  <button type="button" onClick={() => removeField(field.id)} className="cursor-pointer border-none bg-transparent p-0 text-[11px] text-(--danger) underline">
-                    Remove
-                  </button>
-                </td>
+      {fixedFields ? (
+        <>
+          <div className="section-bar">Fields (set by configuration)</div>
+          <table className="data-grid">
+            <thead>
+              <tr>
+                <th>Detail</th>
+                <th>Stored in authentik as</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {fixedFields.map((f) => (
+                <tr key={f.source}>
+                  <td className="font-bold">{f.label}</td>
+                  <td className="font-mono">{f.source}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="p-2 text-[11px] text-(--ink-muted)">
+            This is the built-in Update My Details form. Its fields are prefilled from authentik, and approving a request writes the changes back to authentik. Add custom
+            attributes with the PROFILE_ATTRIBUTES setting.
+          </p>
+        </>
+      ) : (
+        <>
+      <div className="section-bar flex items-center justify-between">
+            <span>Fields ({fields.length})</span>
+            <Button type="button" variant="secondary" size="sm" onClick={addField}>
+              Add Field
+            </Button>
+          </div>
+          {fields.length === 0 ? (
+            <p className="p-2 text-(--ink-muted)">No fields defined. Use Add Field to create one.</p>
+          ) : (
+            <table className="data-grid">
+              <thead>
+                <tr>
+                  <th className="w-px">#</th>
+                  <th>Label</th>
+                  <th className="w-[130px]">Type</th>
+                  <th className="w-px">Required</th>
+                  <th>Options (select only, comma-separated)</th>
+                  <th className="w-px">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fields.map((field, i) => (
+                  <tr key={field.id}>
+                    <td className="text-right">{i + 1}</td>
+                    <td>
+                      <input aria-label="Field label" className={cell} value={field.label} onChange={(e) => updateField(field.id, { label: e.target.value })} />
+                    </td>
+                    <td>
+                      <select aria-label="Field type" className={cell} value={field.type} onChange={(e) => updateField(field.id, { type: e.target.value as FieldType })}>
+                        {FIELD_TYPES.map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="text-center">
+                      <input type="checkbox" aria-label="Required" checked={field.required} onChange={(e) => updateField(field.id, { required: e.target.checked })} />
+                    </td>
+                    <td>
+                      {field.type === "select" ? (
+                        <input
+                          aria-label="Options"
+                          className={cell}
+                          value={optionsDraft[field.id] ?? field.options?.join(", ") ?? ""}
+                          onChange={(e) => {
+                            const text = e.target.value;
+                            setOptionsDraft((d) => ({ ...d, [field.id]: text }));
+                            updateField(field.id, { options: text.split(",").map((o) => o.trim()).filter(Boolean) });
+                          }}
+                        />
+                      ) : (
+                        <span className="text-(--ink-muted)">-</span>
+                      )}
+                    </td>
+                    <td>
+                      <button type="button" onClick={() => removeField(field.id)} className="cursor-pointer border-none bg-transparent p-0 text-[11px] text-(--danger) underline">
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
       )}
 
       <div className="section-bar">Notifications</div>
@@ -244,7 +276,7 @@ export function FormBuilder({
       <div className="space-y-2 border-t border-(--line-strong) bg-(--surface-alt) p-2">
         {error && <p className="msg-err">Error: {error}</p>}
         <div className="flex justify-end">
-          <Button onClick={save} disabled={saving || !title || fields.length === 0}>
+          <Button onClick={save} disabled={saving || !title || (!fixedFields && fields.length === 0)}>
             {saving ? "Saving..." : mode === "create" ? "Create Form" : "Save Changes"}
           </Button>
         </div>

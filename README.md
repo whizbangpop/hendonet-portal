@@ -12,11 +12,13 @@ This is version 2 of the HendoNET Portal. It keeps every feature of the Hearth p
 - **Request Support.** The button on the Home page opens a support request window (subject, description, category, priority, attachments) and creates a ticket. You get an email confirmation with the ticket number.
 - **My Tickets.** Everything you've raised, whether from the button, a form or by email. Reply in the portal or reply to the email.
 - **Forms.** Complete published forms, or ones assigned to you.
+- **Update My Details.** Ask to change your name, email or other account details. The form is prefilled from myHearth; once an admin approves the request, the portal updates your myHearth account and emails you what changed.
 
 **For admins** (members of `portal_admin` in authentik)
 - **Help Desk.** A queue of every ticket with status (Open, Awaiting Customer, Resolved), priority, category, source and assignee. Reply to the requester (sent by email) or add an internal note (never shown to them). Search by subject, person or `#1042`.
 - **Support mailbox (IMAP).** Every minute the portal reads unread mail in an IMAP folder. Replies thread onto their ticket by the `[HendoNET #1042]` subject tag or the email's reply headers; anything else opens a new ticket. Auto-replies, bounces and the portal's own mail are skipped, so it can't end up emailing itself in a loop. Mail about a ticket from anyone other than the requester is added as an internal note.
 - **Form Admin.** Build forms, assign them to people from the authentik directory, approve or reject submissions, with email and webhook notifications. A form can open a help desk ticket for each submission; approving or rejecting posts the outcome to that ticket and emails the person.
+- **Profile updates.** Update My Details requests sit in the same review queue as forms, shown as `old -> new`. **Approve & Apply** writes the changes to authentik automatically. Extra attributes can be offered with `PROFILE_ATTRIBUTES`.
 - **Home Links.** The Available Services table, with Font Awesome icons, ordering (Up/Down or drag) and visibility by authentik group.
 - **Short Links** at `/s/<code>` with click counts.
 
@@ -43,6 +45,7 @@ You need a SAML provider for the portal in authentik (see [DEPLOYMENT.md](DEPLOY
 | `lib/tickets.ts`, `app/api/tickets/*` | Help desk: tickets, replies, notes, status, emails |
 | `lib/imap.ts`, `instrumentation.ts` | Support mailbox reader, started with the server |
 | `lib/authentik.ts`, `app/api/directory/*` | People and group search in authentik |
+| `lib/profile.ts` | Update My Details: fields, prefill, validation and writing changes to authentik |
 | `lib/brand.ts` | Names shown in the interface (`PORTAL_NAME`, `SSO_NAME`) |
 | `app/(portal)/*` | Signed-in pages; `admin/*` needs `portal_admin` |
 | `app/globals.css` | The enterprise styling: colours, boxes, grids, buttons, messages |

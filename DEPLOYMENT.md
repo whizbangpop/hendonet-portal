@@ -105,7 +105,7 @@ https://auth.myhearth.uk/application/saml/hendonet-portal/metadata/
 The user and group pickers (assigning forms and tickets, limiting home links) search authentik's directory. Without this, everything else still works; the pickers just show an error.
 
 1. **Directory › Users › Create Service account.** Call it `hendonet-portal`, turn off **Create group**, and save the token it shows.
-2. Open the `hendonet-portal` account, go to its **Permissions** tab, and assign the global permissions to view users and to view groups (**Can view User** and **Can view Group**). Nothing else: the portal only reads.
+2. Open the `hendonet-portal` account, go to its **Permissions** tab, and assign the global permissions **Can view User**, **Can view Group** and **Can change User**. The last one is only used by **Update My Details** (below), to write approved changes to a person's name, email and attributes. Leave it off if you don't want the portal to change accounts; approving a request will then fail with a clear message and the request stays pending.
 3. The token goes in `.env` as `AUTHENTIK_API_TOKEN`. If you leave the token set to expire, the pickers stop working on that date; make a new one under **Directory › Tokens and App passwords**.
 
 ## 4. Set up the support mailbox
@@ -127,6 +127,16 @@ The portal reads **unread** mail in one folder, turns each message into a ticket
 - **What's skipped:** auto-replies and out-of-office messages, bulk mail, bounces, and mail from the portal's own addresses. The log says why for each one.
 - **Spam:** to accept new tickets only from people you know, set `IMAP_ALLOWED_SENDERS`, such as `@myhearth.uk,granny@example.org`. Replies to existing tickets still come through.
 - **Check now:** the Help desk page shows when the mailbox was last checked, with a **Check mailbox now** button.
+
+### Update My Details
+
+People can ask to change their own details from **Home › My Account › Request a change to my details** (or the **Update My Details** form under Forms). The form is prefilled from authentik and shows the current and new value side by side. Each request:
+
+1. Is checked against authentik: only the details that actually change are kept, with their old values. One pending request per person at a time.
+2. Opens a help desk ticket (category Account), so the person can follow it under My Tickets. You can change that, and the form's title, visibility and notifications, under **Form Admin › Update My Details › Edit**. The form can't be deleted.
+3. Appears under **Form Admin › Submissions Awaiting Review** as `old -> new`. **Approve & Apply** writes the changes to authentik, updates the person's name and email on their portal sessions, posts the outcome on the ticket (which emails them) and, if the email address changed, also emails the new address. If authentik refuses, the request stays pending and the error is shown.
+
+Name and email are always offered. Add custom authentik attributes with `PROFILE_ATTRIBUTES`, e.g. `PROFILE_ATTRIBUTES="phone:Phone number,address:Postal address"` (stored as `attributes.phone` and `attributes.address`; other attributes are left untouched). Usernames are never changeable, because the portal uses them to identify people.
 
 ## 5. Fill in .env
 

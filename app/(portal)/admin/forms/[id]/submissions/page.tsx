@@ -14,6 +14,9 @@ type Submission = {
   submitterName?: string;
   submitterEmail?: string;
   submittedAt: string;
+  previousData?: string | null;
+  syncedAt?: string | null;
+  syncError?: string | null;
 };
 
 const STATUS_TONE = {
@@ -27,6 +30,8 @@ export default function SubmissionsPage() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [formTitle, setFormTitle] = useState<string | null>(null);
   const [formFields, setFormFields] = useState<Record<string, FormField>>({});
+  const [isProfile, setIsProfile] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   const [version, setVersion] = useState(0);
 
@@ -40,6 +45,7 @@ export default function SubmissionsPage() {
       setSubmissions(Array.isArray(subs) ? subs : []);
       setFormTitle(form.title ?? null);
       setFormFields(Object.fromEntries(parseFields(form.fields ?? "[]").map((f) => [f.id, f])));
+      setIsProfile(form.kind === "profile");
     });
     return () => {
       cancelled = true;
@@ -47,11 +53,17 @@ export default function SubmissionsPage() {
   }, [id, version]);
 
   async function review(submissionId: string, status: "approved" | "rejected") {
-    await fetch(`/api/submissions/${submissionId}`, {
+    if (isProfile && status === "approved" && !window.confirm("Approve and apply these changes to the user's account now?")) return;
+    setReviewError(null);
+    const res = await fetch(`/api/submissions/${submissionId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
-    });
+    }).catch(() => null);
+    if (!res?.ok) {
+      const json = await res?.json().catch(() => ({}));
+      setReviewError(json?.error ?? "The decision could not be saved. Try again.");
+    }
     setVersion((v) => v + 1);
   }
 
@@ -61,6 +73,11 @@ export default function SubmissionsPage() {
         crumbs={[{ label: "Home", href: "/" }, { label: "Form Admin", href: "/admin/forms" }, { label: formTitle ?? "..." }, { label: "Submissions" }]}
         title={formTitle ? `Submissions: ${formTitle}` : "Submissions"}
       />
+
+      {reviewError && <p className="msg-err">Error: {reviewError}</p>}
+      {isProfile && (
+        <p className="msg-info">These are requests to update account details. Approving a request applies the changes to the user&apos;s account in authentik and emails them a summary.</p>
+      )}
 
       <section className="box">
         <div className="box-title">All Submissions ({submissions.length})</div>
@@ -90,23 +107,38 @@ export default function SubmissionsPage() {
                   <td>
                     <table className="info">
                       <tbody>
-                        {Object.entries(JSON.parse(s.data)).map(([fieldId, value]) => (
-                          <tr key={fieldId}>
-                            <th className="text-left! font-normal! text-(--ink-muted)!">{formFields[fieldId]?.label ?? fieldId}:</th>
-                            <td className="wrap-break-word">{formatFieldAnswer(formFields[fieldId], value)}</td>
-                          </tr>
-                        ))}
+                        {Object.entries(JSON.parse(s.data)).map(([fieldId, value]) => {
+                          const before = s.previousData ? (JSON.parse(s.previousData)[fieldId] ?? "") : null;
+                          return (
+                            <tr key={fieldId}>
+                              <th className="text-left! font-normal! text-(--ink-muted)!">{formFields[fieldId]?.label ?? fieldId}:</th>
+                              <td className="wrap-break-word">
+                                {before !== null ? (
+                                  <>
+                                    <span className="text-(--ink-muted)">{before || "(blank)"}</span> -&gt; <b>{String(value) || "(blank)"}</b>
+                                  </>
+                                ) : (
+                                  formatFieldAnswer(formFields[fieldId], value)
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </td>
                   <td>
                     <Badge tone={STATUS_TONE[s.status as keyof typeof STATUS_TONE] ?? "neutral"}>{s.status.toUpperCase()}</Badge>
+                    {s.syncedAt && <div className="mt-0.5 text-[10px] text-(--ok)">Account updated</div>}
+                    {s.status === "pending" && s.syncError && (
+                      <div className="mt-0.5 max-w-[200px] text-[10px] text-(--danger)">Update failed: {s.syncError}</div>
+                    )}
                   </td>
                   <td className="whitespace-nowrap">
                     {s.status === "pending" ? (
                       <span className="flex gap-1">
                         <Button variant="success" size="sm" onClick={() => review(s.id, "approved")}>
-                          Approve
+                          {isProfile ? "Approve & Apply" : "Approve"}
                         </Button>
                         <Button variant="danger" size="sm" onClick={() => review(s.id, "rejected")}>
                           Reject

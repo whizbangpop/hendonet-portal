@@ -35,6 +35,10 @@ model Session {
 
 model Form {
   id          String       @id @default(cuid())
+  // "custom" for forms built in Form Admin. "profile" is the built-in
+  // Update My Details form: its fields come from authentik and approving a
+  // submission writes the changes back to authentik.
+  kind        String       @default("custom")
   title       String
   description String?
   fields      String
@@ -72,6 +76,13 @@ model Submission {
   reviewNotes    String?
   submittedAt    DateTime  @default(now())
   reviewedAt     DateTime?
+
+  // Profile update requests only: the values in authentik when the request
+  // was made, when the approved changes were written to authentik, and the
+  // last error if writing them failed.
+  previousData String?
+  syncedAt     DateTime?
+  syncError    String?
 
   ticket Ticket?
 }
