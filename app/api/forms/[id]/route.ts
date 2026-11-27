@@ -13,9 +13,22 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const form = await prisma.form.findUnique({ where: { id } });
   if (!form) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (!isAdmin(session) && !(await canAccessForm(id, session.user.id, form.published))) {
+  const admin = isAdmin(session);
+  if (!admin && !(await canAccessForm(id, session.user.id, form.published))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+
+  // Only admins see the internal fields (notification email, webhook URL,
+  // who created it). Everyone filling the form in sees just what they need,
+  // so a published form never leaks the team's address or internal URLs.
+  const publicForm = {
+    id: form.id,
+    kind: form.kind,
+    title: form.title,
+    description: form.description,
+    fields: form.fields,
+    published: form.published,
+  };
 
   // Update My Details: fields come from configuration, values from authentik.
   if (form.kind === "profile") {
@@ -25,13 +38,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     }
     try {
       const prefill = await currentProfile(session.user.id);
-      return NextResponse.json({ ...form, fields: JSON.stringify(fields), prefill });
+      return NextResponse.json({ ...publicForm, fields: JSON.stringify(fields), prefill });
     } catch (err) {
       console.error("[profile] couldn't read details from authentik:", err);
-      return NextResponse.json({ ...form, fields: JSON.stringify(fields), prefillError: "Your current details could not be loaded from myHearth. Try again later." }, { status: 502 });
+      return NextResponse.json({ ...publicForm, fields: JSON.stringify(fields), prefillError: "Your current details could not be loaded from myHearth. Try again later." }, { status: 502 });
     }
   }
-  return NextResponse.json(form);
+  return NextResponse.json(admin ? form : publicForm);
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {

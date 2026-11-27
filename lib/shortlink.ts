@@ -24,3 +24,14 @@ export function isValidTargetUrl(url: string): boolean {
     return false;
   }
 }
+
+// Home links may point at an external http(s) URL or a site-relative path
+// (e.g. /forms). Everything else — javascript:, data:, vbscript:, file: — is
+// rejected, so a stored link can never carry script or an unexpected scheme.
+export function isValidLinkHref(href: unknown): href is string {
+  if (typeof href !== "string") return false;
+  const v = href.trim();
+  if (!v) return false;
+  if (v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/\\")) return true;
+  return isValidTargetUrl(v);
+}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { isAdmin } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
+import { isValidLinkHref } from "@/lib/shortlink";
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -11,6 +12,9 @@ export async function POST(req: Request) {
   const body = await req.json();
   if (!body.name || !body.href) {
     return NextResponse.json({ error: "name and href are required" }, { status: 400 });
+  }
+  if (!isValidLinkHref(body.href)) {
+    return NextResponse.json({ error: "The address must be an http(s) URL or a site path starting with /." }, { status: 400 });
   }
 
   const last = await prisma.homeLink.findFirst({ orderBy: { order: "desc" } });

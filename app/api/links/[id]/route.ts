@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { isAdmin } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
+import { isValidLinkHref } from "@/lib/shortlink";
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -9,6 +10,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   const { id } = await params;
   const body = await req.json();
+  if (!isValidLinkHref(body.href)) {
+    return NextResponse.json({ error: "The address must be an http(s) URL or a site path starting with /." }, { status: 400 });
+  }
 
   const link = await prisma.homeLink.update({
     where: { id },
