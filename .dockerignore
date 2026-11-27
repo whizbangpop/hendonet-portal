@@ -1,0 +1,13 @@
+# Keep host files out of the image build. The build installs its own
+# dependencies and generates its own Prisma client and .next output.
+node_modules
+.next
+generated
+.git
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+data
+tsconfig.tsbuildinfo
