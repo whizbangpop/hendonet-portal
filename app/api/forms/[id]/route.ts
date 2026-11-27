@@ -34,14 +34,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (form.kind === "profile") {
     const fields = profileFields().map((f) => ({ id: f.id, label: f.label, type: f.type, required: f.required, hint: f.hint }));
     if (!profileUpdatesAvailable()) {
-      return NextResponse.json({ error: "Profile updates are not available: the authentik API is not configured." }, { status: 503 });
+      return NextResponse.json({ error: "Profile updates are not available: the authentik API is not configured." }, { status: 424 });
     }
     try {
       const prefill = await currentProfile(session.user.id);
       return NextResponse.json({ ...publicForm, fields: JSON.stringify(fields), prefill });
     } catch (err) {
       console.error("[profile] couldn't read details from authentik:", err);
-      return NextResponse.json({ ...publicForm, fields: JSON.stringify(fields), prefillError: "Your current details could not be loaded from myHearth. Try again later." }, { status: 502 });
+      return NextResponse.json({ ...publicForm, fields: JSON.stringify(fields), prefillError: "Your current details could not be loaded from myHearth. Try again later." }, { status: 424 });
     }
   }
   return NextResponse.json(admin ? form : publicForm);

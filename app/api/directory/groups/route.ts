@@ -12,6 +12,6 @@ export async function GET(req: Request) {
     return NextResponse.json(await searchGroups(query));
   } catch (err) {
     console.error("[authentik] groups search failed:", err);
-    return NextResponse.json({ error: "Couldn't search authentik" }, { status: 502 });
+    return NextResponse.json({ error: "Couldn't search authentik" }, { status: 424 });
   }
 }

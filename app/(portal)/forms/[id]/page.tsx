@@ -25,8 +25,13 @@ export default function FormSubmitPage() {
   useEffect(() => {
     fetch(`/api/forms/${id}`)
       .then(async (r) => {
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(data.prefillError ?? data.error ?? "");
+        const data = await r.json().catch(() => null);
+        if (!r.ok || !data) {
+          if (r.status === 404 || r.status === 403) throw new Error("");
+          // Not one of our own errors (e.g. a proxy replaced the response):
+          // say so, with the status, rather than blaming the form.
+          throw new Error(data?.prefillError ?? data?.error ?? `The server returned an unexpected response (HTTP ${r.status}). Try again; if it keeps happening, contact the help desk.`);
+        }
         return data;
       })
       .then((data) => {

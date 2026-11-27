@@ -40,7 +40,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       await prisma.submission.update({ where: { id }, data: { syncError: message } }).catch(() => {});
       return NextResponse.json(
         { error: `The changes could not be saved to ${SSO_NAME}, so the request is still pending. ${message}` },
-        { status: 502 }
+        { status: 424 }
       );
     }
   }

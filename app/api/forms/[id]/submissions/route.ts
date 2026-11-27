@@ -38,7 +38,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   let profile: { previous: ProfileValues; changes: ProfileValues } | null = null;
   if (form.kind === "profile") {
     if (!profileUpdatesAvailable()) {
-      return NextResponse.json({ error: "Profile updates are not available right now." }, { status: 503 });
+      return NextResponse.json({ error: "Profile updates are not available right now." }, { status: 424 });
     }
     const pending = await prisma.submission.count({ where: { formId: form.id, submittedBy: session.user.id, status: "pending" } });
     if (pending > 0) {
@@ -52,7 +52,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       previous = await currentProfile(session.user.id);
     } catch (err) {
       console.error("[profile] couldn't read details from authentik:", err);
-      return NextResponse.json({ error: "Your current details could not be loaded from myHearth. Try again later." }, { status: 502 });
+      return NextResponse.json({ error: "Your current details could not be loaded from myHearth. Try again later." }, { status: 424 });
     }
     const result = validateRequest(body.data, previous);
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: 400 });
